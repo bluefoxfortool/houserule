@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TRPG ハウスルール帳</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --surface: #f9fafb;
+      --accent: #1f2937;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      line-height: 1.75;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin: 0 0 14px;
+      letter-spacing: 0.02em;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 18px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: -1px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      color: var(--text);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+
+    .panel {
+      display: none;
+      padding-top: 20px;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    label {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    select {
+      font-size: 0.95rem;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--text);
+      min-width: 140px;
+    }
+
+    .rule-view {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.98rem;
+      min-height: 240px;
+    }
+
+    .rule-view.empty {
+      color: var(--muted);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 360px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      line-height: 1.7;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: 2px solid #9ca3af;
+      outline-offset: -1px;
+      background: var(--bg);
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    .edit-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--surface);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: #374151;
+    }
+
+    .btn-danger {
+      color: #b91c1c;
+      border-color: #fca5a5;
+      margin-left: auto;
+    }
+
+    .btn-danger:hover {
+      background: #fef2f2;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>TRPG ハウスルール帳</h1>
+      <nav class="tabs" aria-label="表示切り替え">
+        <button type="button" class="tab-btn active" data-tab="view">閲覧</button>
+        <button type="button" class="tab-btn" data-tab="edit">編集</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- 閲覧タブ -->
+      <section id="panel-view" class="panel active">
+        <div class="controls">
+          <label for="member-select-view">対象:</label>
+          <select id="member-select-view"></select>
+        </div>
+        <div id="rule-display" class="rule-view"></div>
+      </section>
+
+      <!-- 編集タブ -->
+      <section id="panel-edit" class="panel">
+        <div class="controls">
+          <label for="member-select-edit">対象:</label>
+          <select id="member-select-edit"></select>
+          <span id="save-status" class="status">JSONから読込中...</span>
+        </div>
+        <textarea id="rule-editor" placeholder="ここにハウスルールを記入してください..."></textarea>
+
+        <div class="edit-actions">
+          <button type="button" class="btn btn-primary" id="btn-copy">JSONをコピー</button>
+          <button type="button" class="btn" id="btn-export">JSON保存</button>
+          <button type="button" class="btn" id="btn-import">JSON読込</button>
+          <input type="file" id="file-import" accept=".json,application/json" class="hidden">
+          <button type="button" class="btn btn-danger" id="btn-reset">JSONから再読込</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'trpg_house_rules_v1';
+    const JSON_URL = './trpg_house_rules.json';
+
+    // file:// 直開きなどで fetch がブロックされた場合の最終フォールバック
+    const FALLBACK_DATA = {
+      '読込エラー': ''
+    };
+
+    let rulesData = {};
+    let currentMember = '';
+
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panelView = document.getElementById('panel-view');
+    const panelEdit = document.getElementById('panel-edit');
+    const selectView = document.getElementById('member-select-view');
+    const selectEdit = document.getElementById('member-select-edit');
+    const ruleDisplay = document.getElementById('rule-display');
+    const ruleEditor = document.getElementById('rule-editor');
+    const saveStatus = document.getElementById('save-status');
+    const btnCopy = document.getElementById('btn-copy');
+    const btnExport = document.getElementById('btn-export');
+    const btnImport = document.getElementById('btn-import');
+    const fileImport = document.getElementById('file-import');
+    const btnReset = document.getElementById('btn-reset');
+
+    function normalizeData(parsed) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+      const cleaned = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        cleaned[String(k)] = typeof v === 'string' ? v : String(v ?? '');
+      }
+      return Object.keys(cleaned).length > 0 ? cleaned : null;
+    }
+
+    async function fetchJsonData() {
+      const res = await fetch(JSON_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const normalized = normalizeData(json);
+      if (!normalized) throw new Error('Invalid JSON structure');
+      return normalized;
+    }
+
+    function loadStorageData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        return normalizeData(JSON.parse(raw));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(rulesData));
+        saveStatus.textContent = '保存しました';
+      } catch (e) {
+        saveStatus.textContent = '保存に失敗しました';
+      }
+    }
+
+    function populateSelects() {
+      const members = Object.keys(rulesData);
+      if (!members.includes(currentMember)) {
+        currentMember = members[0] || '';
+      }
+
+      [selectView, selectEdit].forEach(select => {
+        select.innerHTML = '';
+        members.forEach(name => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          if (name === currentMember) opt.selected = true;
+          select.appendChild(opt);
+        });
+      });
+    }
+
+    function renderCurrent() {
+      selectView.value = currentMember;
+      selectEdit.value = currentMember;
+
+      const text = rulesData[currentMember] ?? '';
+      if (text.trim() === '') {
+        ruleDisplay.textContent = '（まだ記載がありません。「編集」タブから入力してください）';
+        ruleDisplay.classList.add('empty');
+      } else {
+        ruleDisplay.textContent = text;
+        ruleDisplay.classList.remove('empty');
+      }
+      ruleEditor.value = text;
+    }
+
+    function switchTab(tab) {
+      tabBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      panelView.classList.toggle('active', tab === 'view');
+      panelEdit.classList.toggle('active', tab === 'edit');
+      renderCurrent();
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    selectView.addEventListener('change', (e) => {
+      currentMember = e.target.value;
+      renderCurrent();
+    });
+
+    selectEdit.addEventListener('change', (e) => {
+      currentMember = e.target.value;
+      saveStatus.textContent = '自動保存されます';
+      renderCurrent();
+    });
+
+    ruleEditor.addEventListener('input', (e) => {
+      if (!currentMember) return;
+      rulesData[currentMember] = e.target.value;
+      saveData();
+    });
+
+    btnCopy.addEventListener('click', async () => {
+      if (!currentMember) return;
+      const singleData = { [currentMember]: rulesData[currentMember] ?? '' };
+      const jsonStr = JSON.stringify(singleData, null, 2);
+      try {
+        await navigator.clipboard.writeText(jsonStr);
+        saveStatus.textContent = `${currentMember}のJSONをコピーしました`;
+      } catch (e) {
+        const tmp = document.createElement('textarea');
+        tmp.value = jsonStr;
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(tmp);
+        saveStatus.textContent = ok ? `${currentMember}のJSONをコピーしました` : 'コピーに失敗しました';
+      }
+    });
+
+    btnExport.addEventListener('click', () => {
+      const jsonStr = JSON.stringify(rulesData, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'trpg_house_rules.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    btnImport.addEventListener('click', () => {
+      fileImport.value = '';
+      fileImport.click();
+    });
+
+    fileImport.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const cleaned = normalizeData(parsed);
+          if (!cleaned) {
+            alert('JSONの形式が正しくありません。メンバー名をキー、ルール文章を値にしたオブジェクトにしてください。');
+            return;
+          }
+          rulesData = cleaned;
+          populateSelects();
+          renderCurrent();
+          saveData();
+          saveStatus.textContent = 'JSONを読み込みました';
+        } catch (err) {
+          alert('JSONの読み込みに失敗しました。構文を確認してください。');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    btnReset.addEventListener('click', async () => {
+      if (!confirm('ローカル保存を破棄して trpg_house_rules.json から再読込しますか？')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      try {
+        rulesData = await fetchJsonData();
+        saveStatus.textContent = 'JSONから再読込しました';
+      } catch (e) {
+        rulesData = { ...FALLBACK_DATA };
+        saveStatus.textContent = 'JSON取得失敗（HTTPサーバー経由で開いてください）';
+      }
+      populateSelects();
+      renderCurrent();
+    });
+
+    (async function init() {
+      const stored = loadStorageData();
+      if (stored) {
+        rulesData = stored;
+        saveStatus.textContent = '保存済みデータを使用中';
+      } else {
+        try {
+          rulesData = await fetchJsonData();
+          saveStatus.textContent = 'JSONから読み込みました';
+        } catch (e) {
+          rulesData = { ...FALLBACK_DATA };
+          saveStatus.textContent = 'JSON取得失敗（HTTPサーバー経由で開いてください）';
+        }
+      }
+      populateSelects();
+      renderCurrent();
+    })();
+  </script>
+</body>
+</html>
