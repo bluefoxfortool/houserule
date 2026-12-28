@@ -36,11 +36,30 @@
       margin-bottom: 20px;
     }
 
+    .header-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
     h1 {
       font-size: 1.35rem;
       font-weight: 600;
-      margin: 0 0 14px;
+      margin: 0;
       letter-spacing: 0.02em;
+    }
+
+    .nav-link {
+      font-size: 0.9rem;
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+      text-decoration: underline;
     }
 
     .tabs {
@@ -192,7 +211,10 @@
 <body>
   <div class="container">
     <header>
-      <h1>TRPG ハウスルール帳</h1>
+      <div class="header-top">
+        <h1>TRPG ハウスルール帳</h1>
+        <a href="./links.html" class="nav-link">リンク集 →</a>
+      </div>
       <nav class="tabs" aria-label="表示切り替え">
         <button type="button" class="tab-btn active" data-tab="view">閲覧</button>
         <button type="button" class="tab-btn" data-tab="edit">編集</button>
@@ -230,10 +252,10 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'trpg_house_rules_v1';
+    const STORAGE_KEY = 'trpg_house_rules_v2';
     const JSON_URL = './trpg_house_rules.json';
 
-    // file:// 直開きなどで fetch がブロックされた場合の最終フォールバック
+    // file:// 直開きなどで fetch がブロックされた場合のフォールバック
     const FALLBACK_DATA = {
       '読込エラー': ''
     };
